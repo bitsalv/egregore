@@ -2410,23 +2410,29 @@ def _keys(value: Any) -> list[str]:
     return [name for item in value for name in _keys(item)] if isinstance(value, (list, tuple)) else []
 
 
-def emit(decision, value: Any, *, root: Path, paths: Iterable[str] = (), each: tuple[str, str] | None = None,
-         render: Callable[[Any], str] | None = None, end: str = "\n") -> int:
-    """How a read surface prints memory: ``package`` the value (``each`` = (list key, path field): that list's
-    rows one by one, ``kept``), then print it, one JSON line unless ``render`` makes the text. 0 when printed;
-    1, with nothing on stdout and a plain line on stderr, when it is refused."""
-    import sys
+def shown(decision, value: Any, *, root: Path, paths: Iterable[str] = (),
+          each: tuple[str, str] | None = None) -> Any | None:
+    """What a read surface may show of ``value``: ``package``d (``each`` = (list key, path field): that list's
+    rows one by one, ``kept``), or None when the output would name material held from the reader."""
     if each and isinstance(value, Mapping) and each[0] in value:
         value = {**value, each[0]: kept(decision, value[each[0]], root=root, path=each[1])}
-    shown = package(decision, value, root=root, paths=paths)
+    result = package(decision, value, root=root, paths=paths)
     try:  # a field name memory supplies (a frontmatter map's key) is checked too; renaming one would garble it
-        shown = shown if shown is None or redact(decision, names := _keys(shown), root=root) == names else None
+        return result if result is None or redact(decision, names := _keys(result), root=root) == names else None
     except RedactionError:
-        shown = None
-    if shown is None:
+        return None
+
+
+def emit(decision, value: Any, *, root: Path, paths: Iterable[str] = (), each: tuple[str, str] | None = None,
+         render: Callable[[Any], str] | None = None, end: str = "\n") -> int:
+    """How a read surface prints memory: ``shown`` the value, then print it, one JSON line unless ``render``
+    makes the text. 0 when printed; 1, with nothing on stdout and a plain line on stderr, when it is refused."""
+    import sys
+    shown_value = shown(decision, value, root=root, paths=paths, each=each)
+    if shown_value is None:
         print("egregore: this output names material held from you, so it is not shown", file=sys.stderr)
         return 1
-    print(render(shown) if render else json.dumps(shown, ensure_ascii=False), end=end)
+    print(render(shown_value) if render else json.dumps(shown_value, ensure_ascii=False), end=end)
     return 0
 
 

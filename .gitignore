@@ -36,6 +36,8 @@ mcp.shared.*.json
 # Personal notes — never shared, never committed
 .egregore/notes/
 .egregore/runtime/
+# Identity state of the members a hosted MCP server acts for
+.egregore/mcp/
 # A sandboxed session's telemetry buffer when per-user state refuses writes
 .egregore/telemetry/
 # No trailing slash on tools and node_modules: a worktree links the main

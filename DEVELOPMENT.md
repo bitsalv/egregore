@@ -174,6 +174,26 @@ from CLAUDE.md; only delivery strips them.
 
 ### Data & Memory
 
+#### `mcp.sh`
+- **Purpose**: Model Context Protocol server over the Runtime (`egregore_runtime/mcp_server.py`), so MCP clients
+  (Claude Desktop and web, ChatGPT, Cursor) can search memory, read sources, list handoffs, questions, quests and
+  todos, and capture with `reflect`, `handoff`, `ask`, `answer`, `quest_contribute`, `todo_add`, `todo_close`
+- **Modes**:
+  - `stdio [--member LOGIN] [--no-push]`: local clients, acting as this installation's member
+  - `http [--host 127.0.0.1] [--port 8765]`: stateless Streamable HTTP on `POST /mcp` for a hosted instance.
+    It authenticates nobody itself: an authenticating gateway (OAuth proxy) must send
+    `Authorization: Bearer $EGREGORE_MCP_GATEWAY_TOKEN` (32+ characters) and the caller's GitHub login in
+    `X-Egregore-Member`. Requests with an `Origin` header are refused. Bind to localhost; expose only via the gateway.
+  - `members add LOGIN [--display-name N] [--account-id --actor-id --membership-id --person-id] | remove | list`:
+    who a hosted server may act for. Each member gets `.egregore/mcp/members/<login>/.egregore-state.json` (0600,
+    gitignored), resolved by `LocalIdentityResolver`; copying ids from the member's own state keeps authorship
+    identical. `egregore.json` admins/removed rules apply to the member's GitHub alias.
+- **Reads/Writes**: through the Runtime as the calling member (authorization, held material, writeback receipts);
+  captures are serialized, committed with `Egregore-Harness: mcp` and a per-call `Egregore-Session`, and pushed
+  unless `--no-push`
+- **External deps**: python3 (stdlib only)
+- **Test**: `tests/test-mcp-server.sh`
+
 
 #### `sync-graph.sh`
 - **Purpose**: Sync all missing nodes from memory files into Neo4j
